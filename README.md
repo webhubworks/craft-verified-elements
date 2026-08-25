@@ -1,11 +1,10 @@
 # Verified Elements for Craft CMS
-
 Keep your content fresh and accurate with streamlined review workflows built directly into your CMS. Verified Elements eliminates the need for external spreadsheets or manual tracking by bringing the entire content audit process where it belongs—right alongside your content in Craft CMS. Assign reviewers and verification dates to entries and assets alike, across every site in your installation, depending on your subscription.
 
 **Why manage content reviews outside your CMS when you can handle everything in one place?**
 
-## Key Features
 
+## Key Features
 - **Entries and Assets** - Verify entries and assets with the same workflow.
 - **Multi-site support** - Track verification per site, with per-site settings and site-aware dashboards, widgets, and notifications.
 - **Fine-grained review settings** - Configure reviewable sections and volumes with default review periods and assigned reviewers.
@@ -17,8 +16,8 @@ Keep your content fresh and accurate with streamlined review workflows built dir
 
 Perfect for marketing teams, content editors, and organizations who need to maintain compliance, accuracy, and freshness across their digital content without leaving their familiar CMS environment.
 
-## Editions
 
+## Editions
 Verified Elements is available in two editions. Every edition includes the full
 review workflow; higher editions extend it to more sites and more element types.
 
@@ -35,20 +34,22 @@ review workflow; higher editions extend it to more sites and more element types.
 
 You can switch editions at any time from the plugin's page on the Craft Plugin Store.
 
-## Requirements
 
+## Documentation
+Read the plugin's official documentation [here](https://docs.webhub.de/craft/verified-elements/).
+
+
+## Requirements
 This plugin requires Craft CMS 5.6.0 or later, and PHP 8.2 or later.
 
-## Installation
 
+## Installation
 You can install this plugin from the Plugin Store or with Composer.
 
 ### From the Plugin Store
-
 Go to the Plugin Store in your project’s Control Panel and search for "Verified Elements". Then press "Install".
 
 ### With Composer
-
 Open your terminal and run the following commands:
 
 ```bash
@@ -61,6 +62,7 @@ composer require webhubworks/craft-verified-elements
 # Tell Craft to install the plugin
 ./craft plugin/install verified-elements
 ```
+
 
 ## CP Localization Support
 Everything the plugin adds to Craft (labels, buttons, status badges, and notification emails) has been translated into the following languages:
@@ -85,8 +87,8 @@ Everything the plugin adds to Craft (labels, buttons, status badges, and notific
 
 
 ## Changelog
+Please see the [CHANGELOG](CHANGELOG.md) for more information on version-to-version updates.
 
-Please see [CHANGELOG](CHANGELOG.md) for more information on verstion-to-version updates.
 
 ## Screenshots
 <img width="1650" height="1000" alt="section-control" src="https://github.com/user-attachments/assets/7a090682-fb7e-4345-9338-ad4d18f43e6b" />
