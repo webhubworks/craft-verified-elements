@@ -1,5 +1,10 @@
 # Release Notes for Verified Elements
 
+## Unreleased
+
+### Fixed
+- Prevent "Elements to Review" widget table from overflowing when the width of its container box is too thin.
+
 ## 2.1.0 - 2026-08-19
 
 ### Added
