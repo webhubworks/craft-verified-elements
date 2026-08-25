@@ -1,5 +1,14 @@
 # Release Notes for Verified Elements
 
+## 2.1.1 - 2026-08-25
+
+### Changed
+- WBHB-9816: The "My Account" page no longer lists elements from sections that are disabled in the plugin's settings. Reviewer assignments are preserved - the elements reappear if the section is re-enabled.
+
+### Fixed
+- Prevent the "Elements to Review" widget's table from overflowing its box when the widget is too narrow.
+- Typos in the README and CHANGELOG.
+
 ## 2.1.0 - 2026-08-19
 
 ### Added
@@ -17,7 +26,7 @@
   changes (Pro edition).
 - Added multi-site support: verification state, settings, dashboards, widgets, and
   notifications are now tracked per site (Pro edition).
-- Added editions: Standard and Pro.
+- Added editions: Lite (free) and Pro (paid).
 - Added a "Verify assets" user permission.
 - Added the Verify and Assign Reviewer bulk actions to asset indexes.
 - Added verification condition rules to asset indexes.

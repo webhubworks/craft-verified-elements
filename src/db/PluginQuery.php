@@ -247,7 +247,7 @@ abstract class PluginQuery
      */
     public static function assignedReviewerIds(ElementType $elementType, array $inScopeSiteIds): Query
     {
-        return (new Query())
+        $query = (new Query())
             ->select('veea.reviewerId')
             ->distinct()
             ->from(['veea' => PluginTable::ATTRIBUTES])
@@ -255,16 +255,10 @@ abstract class PluginQuery
                 ['elementRecord' => $elementType->elementTable()],
                 '[[elementRecord.id]] = [[veea.elementId]]'
             )
-            ->innerJoin(
-                ['ves' => PluginTable::CONTAINERS],
-                sprintf(
-                    '[[ves.containerId]] = [[elementRecord.%s]] AND [[ves.siteId]] = [[veea.siteId]] AND [[ves.enabled]] = 1',
-                    $elementType->containerIdColumn()
-                )
-            )
-            ->andWhere(['ves.elementType' => $elementType->value])
             ->andWhere(['not', ['veea.reviewerId' => null]])
             ->andWhere(['veea.siteId' => $inScopeSiteIds]);
+
+        return self::restrictToEnabledContainers($query, $elementType);
     }
 
 
@@ -281,7 +275,8 @@ abstract class PluginQuery
     // a UNION merges both subqueries' params, and identical names would silently collide.
 
     /**
-     * Returns a query for all elements of one type assigned to a reviewer.
+     * Returns a query for all elements of one type assigned to a reviewer, limited to containers
+     * that are enabled in the plugin's settings.
      *
      * @param ElementType $elementType
      * @param int $userId The Reviewer
@@ -339,6 +334,8 @@ abstract class PluginQuery
             // Don't return rows for sites not supported by the plugin's current edition.
             ->andWhere(['veea.siteId' => $inScopeSiteIds]);
 
+        self::restrictToEnabledContainers($query, $elementType);
+
         if ($siteId !== null) {
             $query->andWhere(['veea.siteId' => $siteId]);
         }
@@ -393,15 +390,7 @@ abstract class PluginQuery
                 ['container' => $elementType->containerTable()],
                 sprintf('[[container.id]] = [[elementRecord.%s]]', $containerIdColumn)
             )
-            ->innerJoin(
-                ['ves' => PluginTable::CONTAINERS],
-                sprintf(
-                    '[[ves.containerId]] = [[elementRecord.%s]] AND [[ves.siteId]] = [[veea.siteId]] AND [[ves.enabled]] = 1',
-                    $containerIdColumn
-                )
-            )
             ->where(['<', 'veea.verifiedUntilDate', $now])
-            ->andWhere(['ves.elementType' => $elementType->value])
             ->andWhere(['elements.type' => $elementType->value])
             ->andWhere(['elements.enabled' => true])
             ->andWhere(['es.enabled' => true])
@@ -409,11 +398,45 @@ abstract class PluginQuery
             // Don't return rows for sites not supported by the plugin's current edition.
             ->andWhere(['veea.siteId' => $inScopeSiteIds]);
 
+        self::restrictToEnabledContainers($query, $elementType);
+
         if ($reviewerId !== null) {
             $query->andWhere(['veea.reviewerId' => $reviewerId]);
         }
 
         return $query;
+    }
+
+    /**
+     * Restricts a query to elements whose container is enabled in this plugin's settings.
+     *
+     * Both halves have to travel together. The join on its own would match a settings row for ANY
+     * element type, and section and volume IDs are independent auto-increments that DO collide -
+     * two live bugs shipped from type-blind joins against this table. Funnelling both through one
+     * helper makes the pair impossible to write down by halves.
+     *
+     * The caller's query must already expose the `veea` (attributes) and `elementRecord` (element
+     * table) aliases, and must have made any `where()` call before this runs - `where()` resets a
+     * query's conditions and would discard the element-type filter added here.
+     *
+     * The type condition uses array syntax so it auto-names its parameter: a UNION merges both
+     * subqueries' parameters, and identical names would silently collide.
+     *
+     * @param Query $query Mutated in place, and returned for fluent use.
+     * @param ElementType $elementType
+     * @return Query
+     */
+    private static function restrictToEnabledContainers(Query $query, ElementType $elementType): Query
+    {
+        return $query
+            ->innerJoin(
+                ['ves' => PluginTable::CONTAINERS],
+                sprintf(
+                    '[[ves.containerId]] = [[elementRecord.%s]] AND [[ves.siteId]] = [[veea.siteId]] AND [[ves.enabled]] = 1',
+                    $elementType->containerIdColumn()
+                )
+            )
+            ->andWhere(['ves.elementType' => $elementType->value]);
     }
 
     /**

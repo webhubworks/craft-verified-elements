@@ -20,6 +20,9 @@ use webhubworks\verifiedelements\models\ElementData;
  * Also tests the mixed-type queries: entries and assets combined via UNION ALL must not leak
  * across types, must hydrate ElementData correctly per type, must order and paginate across
  * the whole union, and must apply the optional reviewer filter to every union arm.
+ *
+ * Every element-listing builder is limited to containers that are enabled in the plugin's
+ * settings, matched on the container's own element type (WBHB-9816).
  */
 
 /**
@@ -377,6 +380,21 @@ it('orders and paginates across the reviewer union, not per subquery', function(
         Asset::factory()->volume($volume->handle)->title('ZZZ union sort asset')->create()
     );
 
+    // Both union arms inner-join the containers table, so each container needs an enabled row
+    // of its own type for its element to survive the union at all (WBHB-9816).
+    Db::insert(PluginTable::CONTAINERS, [
+        'containerId' => $section->id,
+        'siteId' => $entry->siteId,
+        'elementType' => \craft\elements\Entry::class,
+        'enabled' => true,
+    ]);
+    Db::insert(PluginTable::CONTAINERS, [
+        'containerId' => $volume->id,
+        'siteId' => $asset->siteId,
+        'elementType' => \craft\elements\Asset::class,
+        'enabled' => true,
+    ]);
+
     foreach ([$entry, $asset] as $element) {
         Db::insert(PluginTable::ATTRIBUTES, [
             'elementId' => $element->getCanonicalId(),
@@ -402,6 +420,85 @@ it('orders and paginates across the reviewer union, not per subquery', function(
     $secondPage = $query->limit(1)->offset(1)->all();
     expect($secondPage)->toHaveCount(1);
     expect((int) $secondPage[0]['id'])->toBe($asset->getCanonicalId());
+});
+
+
+// elementsByReviewer()
+// =================================================================================================
+
+it('excludes assigned elements sitting in a disabled container', function() {
+    $section = createSection();
+    $reviewer = getSharedReviewer();
+    $entry = withVerifiableBehavior(Entry::factory()->section($section)->create());
+
+    // The assignment deliberately outlives the container being disabled - re-enabling the section
+    // puts the element back in play - but the reviewer can't act on it while the container is off,
+    // because its verification fields aren't rendered anywhere (WBHB-9816).
+    Db::insert(PluginTable::CONTAINERS, [
+        'containerId' => $section->id,
+        'siteId' => $entry->siteId,
+        'elementType' => \craft\elements\Entry::class,
+        'enabled' => false,
+    ]);
+
+    Db::insert(PluginTable::ATTRIBUTES, [
+        'elementId' => $entry->getCanonicalId(),
+        'siteId' => $entry->siteId,
+        'reviewerId' => $reviewer->id,
+        'verifiedUntilDate' => null,
+    ]);
+
+    $disabledIds = array_map(
+        static fn($row) => (int) $row['id'],
+        PluginQuery::elementsByReviewer($reviewer->id, [\craft\elements\Entry::class], allSiteIds())->all()
+    );
+    expect($disabledIds)->not->toContain($entry->getCanonicalId());
+
+    // Enabling the very same container row brings the identical fixture back - proving the
+    // exclusion above is the enabled filter's doing, not an accident of the fixtures.
+    Db::update(
+        PluginTable::CONTAINERS,
+        ['enabled' => true],
+        [
+            'containerId' => $section->id,
+            'siteId' => $entry->siteId,
+            'elementType' => \craft\elements\Entry::class,
+        ]
+    );
+
+    $enabledIds = array_map(
+        static fn($row) => (int) $row['id'],
+        PluginQuery::elementsByReviewer($reviewer->id, [\craft\elements\Entry::class], allSiteIds())->all()
+    );
+    expect($enabledIds)->toContain($entry->getCanonicalId());
+});
+
+it('requires an assigned element to have an enabled container row of its own type', function() {
+    $section = createSection();
+    $reviewer = getSharedReviewer();
+    $entry = withVerifiableBehavior(Entry::factory()->section($section)->create());
+
+    // containerId has no FK, so section and volume IDs collide. An enabled row stored under the
+    // WRONG element type must not satisfy the entry query.
+    Db::insert(PluginTable::CONTAINERS, [
+        'containerId' => $section->id,
+        'siteId' => $entry->siteId,
+        'elementType' => \craft\elements\Asset::class,
+        'enabled' => true,
+    ]);
+
+    Db::insert(PluginTable::ATTRIBUTES, [
+        'elementId' => $entry->getCanonicalId(),
+        'siteId' => $entry->siteId,
+        'reviewerId' => $reviewer->id,
+        'verifiedUntilDate' => null,
+    ]);
+
+    $rowIds = array_map(
+        static fn($row) => (int) $row['id'],
+        PluginQuery::elementsByReviewer($reviewer->id, [\craft\elements\Entry::class], allSiteIds())->all()
+    );
+    expect($rowIds)->not->toContain($entry->getCanonicalId());
 });
 
 
