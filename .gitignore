@@ -8,3 +8,4 @@
 /vendor
 /docs/.vitepress/cache/**/*
 /docs/.vitepress/dist/**/*
+/composer.lock
