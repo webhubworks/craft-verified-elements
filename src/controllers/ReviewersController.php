@@ -4,7 +4,6 @@ namespace webhubworks\verifiedelements\controllers;
 
 use craft\controllers\EditUserTrait;
 use craft\web\Controller;
-use craft\web\CpScreenResponseBehavior;
 use webhubworks\verifiedelements\enums\ElementType;
 use webhubworks\verifiedelements\enums\Feature;
 use webhubworks\verifiedelements\enums\Permission;
@@ -63,7 +62,7 @@ class ReviewersController extends Controller
             $selectedElementType = $defaultElementType;
         }
 
-        /** @var Response|CpScreenResponseBehavior $response */
+        /** @var \craft\web\Response $response Mixes in CpScreenResponseBehavior, for contentTemplate() */
         $response = $this->asEditUserScreen($user, Plugin::HANDLE);
 
         return $response->contentTemplate(

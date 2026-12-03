@@ -164,7 +164,7 @@ readonly class ElementData implements JsonSerializable
      */
     public function __toString(): string
     {
-        return $this->title ?? 'No Title';
+        return $this->title;
     }
 
 
